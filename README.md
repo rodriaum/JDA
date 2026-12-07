@@ -1,5 +1,5 @@
 [maven-central]: https://img.shields.io/maven-central/v/net.dv8tion/JDA?filter=!*-preview*&logo=apachemaven&color=blue
-[jitpack]: https://img.shields.io/badge-Snapshots-JitPack?logo=jitpack
+[jitpack]: https://img.shields.io/badge/Snapshots-JitPack?logo=jitpack
 [installation]: #-installation
 [discord-invite]: https://discord.gg/0hMr4ce0tIl3SLv5
 [license]: https://github.com/discord-jda/JDA/tree/master/LICENSE
