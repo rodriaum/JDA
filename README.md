@@ -1,5 +1,5 @@
 [maven-central]: https://img.shields.io/maven-central/v/net.dv8tion/JDA?filter=!*-preview*&logo=apachemaven&color=blue
-[jitpack]: https://img.shields.io/badge/Snapshots-JitPack?logo=jitpack
+[jitpack]: https://img.shields.io/badge-Snapshots-JitPack?logo=jitpack
 [installation]: #-installation
 [discord-invite]: https://discord.gg/0hMr4ce0tIl3SLv5
 [license]: https://github.com/discord-jda/JDA/tree/master/LICENSE
@@ -62,10 +62,11 @@ The minimum java version supported by JDA is **Java SE 8**. JDA also uses JSR 30
 ```gradle
 repositories {
     mavenCentral()
+    maven("https://maven.rodriaum.com")
 }
 
 dependencies {
-    implementation("net.dv8tion:JDA:$version") { // replace $version with the latest version
+    implementation("net.dv8tion:JDA:6.7.0-rodriaum") {
       // Optionally disable audio natives to reduce jar size by excluding `opus-java` and `tink`
       // Gradle DSL:
       // exclude module: 'opus-java' // required for encoding audio into opus, not needed if audio is already provided in opus encoding
@@ -102,7 +103,7 @@ dependencies {
 
 ## 🤖 Creating a Bot
 
-To use this library, you have to create an Application in the [Discord Application Dashboard](https://discord.com/developers/applications) and grab your bot token. You can find a step-by-step guide for this in our wiki page [Creating a Discord Bot](https://jda.wiki/using-jda/getting-started/#creating-a-discord-bot).
+To use this library, you have to create an Application in the [Discord Application Dashboard](https://discord.com/developers/applications) and grab your bot token. You can find a step-by-step guide in our wiki page [Creating a Discord Bot](https://jda.wiki/using-jda/getting-started/#creating-a-discord-bot).
 
 ## 🏃‍♂️ Getting Started
 
@@ -139,7 +140,7 @@ Your event listener could look like this:
 public class MessageReceiveListener extends ListenerAdapter {
   @Override
   public void onMessageReceived(MessageReceivedEvent event) {
-    System.out.printf("[%s] %#s: %s\n",
+    System.out.printf("[%s] %#s: %s\\n",
       event.getChannel(),
       event.getAuthor(),
       event.getMessage().getContentDisplay());
@@ -160,16 +161,15 @@ public static void main(String[] args) {
       .build();
 
   // Register your commands to make them visible globally on Discord:
-
   CommandListUpdateAction commands = jda.updateCommands();
 
   // Add all your commands on this action instance
   commands.addCommands(
     Commands.slash("say", "Makes the bot say what you tell it to")
-      .addOption(STRING, "content", "What the bot should say", true), // Accepting a user input
+      .addOption(STRING, "content", "What the user should say", true),
     Commands.slash("leave", "Makes the bot leave the server")
-      .setContexts(InteractionContextType.GUILD) // this doesn't make sense in DMs
-      .setDefaultPermissions(DefaultMemberPermissions.DISABLED) // only admins should be able to use this command.
+      .setContexts(InteractionContextType.GUILD)
+      .setDefaultPermissions(DefaultMemberPermissions.DISABLED)
   );
 
   // Then finally send your commands to discord using the API
@@ -190,9 +190,9 @@ public class SlashCommandListener extends ListenerAdapter {
       }
       case "leave" -> {
         event.reply("I'm leaving the server now!")
-          .setEphemeral(true) // this message is only visible to the command user
-          .flatMap(m -> event.getGuild().leave()) // append a follow-up action using flatMap
-          .queue(); // enqueue both actions to run in sequence (send message -> leave guild)
+          .setEphemeral(true)
+          .flatMap(m -> event.getGuild().leave())
+          .queue();
       }
     }
   }
@@ -208,8 +208,8 @@ This interface represents a lazy request builder, as shown in this simple exampl
 
 ```java
 channel.sendMessage("Hello Friend!")
-  .addFiles(FileUpload.fromData(greetImage)) // Chain builder methods to configure the request
-  .queue() // Send the request asynchronously
+  .addFiles(FileUpload.fromData(greetImage))
+  .queue()
 ```
 
 > [!IMPORTANT]
@@ -218,42 +218,22 @@ channel.sendMessage("Hello Friend!")
 
 The RestAction interface also supports a number of operators to avoid callback hell:
 
-- [`map`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#map%28java.util.function.Function%29)  
-    Convert the result of the `RestAction` to a different value
-- [`flatMap`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#flatMap%28java.util.function.Function%29)  
-    Chain another `RestAction` on the result
-- [`delay`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#delay%28java.time.Duration%29)  
-    Delay the element of the previous step
+- [`map`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#map%28java.util.function.Function%29): Convert the result of the `RestAction` to a different value
+- [`flatMap`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#flatMap%28java.util.function.Function%29): Chain another `RestAction` on the result
+- [`delay`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#delay%28java.time.Duration%29): Delay the element of the previous step
 
-As well as combinators like:
+Additional combinators include `and`, `allOf`, and `zip`. Configurators such as `timeout`, `deadline`, `setCheck`, and `reason` provide further control over request execution.
 
-- [`and`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#and(net.dv8tion.jda.api.requests.RestAction,java.util.function.BiFunction))  
-   Require another RestAction to complete successfully, running in parallel
-- [`allOf`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#allOf(java.util.Collection))  
-   Accumulate a list of many actions into one (see also [`mapToResult`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#mapToResult()))
-- [`zip`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#zip(net.dv8tion.jda.api.requests.RestAction,net.dv8tion.jda.api.requests.RestAction...))  
-   Similar to `and`, but combines the results into a list
-  
-
-And configurators like:
-
-- [`timeout`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#timeout(long,java.util.concurrent.TimeUnit)) and [`deadline`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#deadline(long))  
-   Configure how long the action is allowed to be in queue, cancelling if it takes too long
-- [`setCheck`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/RestAction.html#setCheck(java.util.function.BooleanSupplier))  
-   Running some checks right before the request is sent, this can be helpful when it is in queue for a while
-- [`reason`](https://docs.jda.wiki/net/dv8tion/jda/api/requests/restaction/AuditableRestAction.html#reason(java.lang.String))  
-   The [audit log reason](https://discord.com/developers/docs/resources/audit-log) for an action
-
-**Example**:
+**Example:**
 
 ```java
 public RestAction<Void> selfDestruct(MessageChannel channel, String content) {
     return channel.sendMessage("The following message will destroy itself in 1 minute!")
-        .addComponents(ActionRow.of(Button.danger("delete", "Delete now"))) // further amend message before sending
-        .delay(10, SECONDS, scheduler) // after sending, wait 10 seconds
-        .flatMap((it) -> it.editMessage(content)) // then edit the message
-        .delay(1, MINUTES, scheduler) // wait another minute
-        .flatMap(Message::delete); // then delete
+        .addComponents(ActionRow.of(Button.danger("delete", "Delete now")))
+        .delay(10, SECONDS, scheduler)
+        .flatMap((it) -> it.editMessage(content))
+        .delay(1, MINUTES, scheduler)
+        .flatMap(Message::delete);
 }
 ```
 
@@ -276,7 +256,7 @@ fun main() {
     
     jda.onCommand("ping") { event ->
         val time = measureTime {
-            event.reply("Pong!").await() // suspending
+            event.reply("Pong!").await()
         }.inWholeMilliseconds
 
         event.hook.editOriginal("Pong: $time ms").queue()
@@ -288,56 +268,14 @@ There are a number of examples available in the [README](https://github.com/Minn
 
 ### [Lavaplayer](https://github.com/lavalink-devs/lavaplayer)
 
-Created by [sedmelluq](https://github.com/sedmelluq) and now maintained by the [lavalink community](https://github.com/lavalink-devs)  
+Created by [sedmelluq](https://github.com/sedmelluq) and now maintained by the [lavalink community](https://github.com/lavalink-devs).  
 Lavaplayer is the most popular library used by Music Bots created in Java.
-It is highly compatible with JDA and Discord4J and allows playing audio from
-YouTube, Soundcloud, Twitch, Bandcamp and [more providers](https://github.com/lavalink-devs/lavaplayer#supported-formats).  
-The library can easily be expanded to more services by implementing your own AudioSourceManager and registering it.
-We recommend to also use [udpqueue](#udpqueue-an-extension-of-jda-nas) in addition to lavaplayer, to avoid stuttering issues caused by GC pauses.
+It is highly compatible with JDA and Discord4J and allows playing audio from YouTube, Soundcloud, Twitch, Bandcamp and [more providers](https://github.com/lavalink-devs/lavaplayer#supported-formats).
 
-It is recommended to read the [Usage](https://github.com/lavalink-devs/lavaplayer#usage) section of Lavaplayer
-to understand a proper implementation.  
-Sedmelluq provided a demo in his repository which presents an example implementation for JDA:
-https://github.com/lavalink-devs/lavaplayer/tree/master/demo-jda
-
-### [udpqueue](https://github.com/MinnDevelopment/udpqueue.rs) (an extension of [jda-nas](https://github.com/sedmelluq/jda-nas))
-
-Created and maintained by [sedmelluq](https://github.com/sedmelluq) and extended by [MinnDevelopment](https://github.com/MinnDevelopment)  
-Provides a native implementation for the JDA Audio Send-System **to avoid GC pauses potentially causing problems** with continuous audio playback.
-
-Note that this send-system creates an extra UDP-Client which causes audio receive to no longer function properly,
-since Discord identifies the sending UDP-Client as the receiver.
-
-```java
-JDABuilder builder = JDABuilder.createDefault(BOT_TOKEN)
-    .setAudioSendFactory(new NativeAudioSendFactory());
-```
+It is recommended to read the [Usage](https://github.com/lavalink-devs/lavaplayer#usage) section of Lavaplayer.
 
 ### [Lavalink](https://github.com/lavalink-devs/Lavalink)
 
 Created by [Freya Arbjerg](https://github.com/freyacodes) and now maintained by the [lavalink community](https://github.com/lavalink-devs).
 
-Lavalink is a popular standalone audio sending node based on Lavaplayer. Lavalink was built with scalability in mind,
-and allows streaming music via many servers. It supports most of Lavaplayer's features.
-
-Lavalink is used by many large bots, as well as bot developers who can not use a Java library like Lavaplayer.
-If you plan on serving music on a smaller scale with JDA, it is often preferable to just use Lavaplayer directly
-as it is easier.
-
-[Lavalink-Client](https://github.com/FredBoat/Lavalink-Client) is the official Lavalink client for JDA.
-
-## 🛠️ Contributing to JDA
-
-If you want to contribute to JDA, make sure to base your branch off of our **master** branch (or a feature-branch)
-and create your PR into that **same** branch.
-
-Please follow our [Contributing Guidelines](https://github.com/discord-jda/JDA/blob/master/.github/CONTRIBUTING.md).
-
-Do not expect your pull request to get immediate attention, sometimes it will take a long time to get a response.
-You can join our [discord server][discord-invite] and ask in [#lib-dev](https://discord.com/channels/125227483518861312/869965829024915466) before starting to work on a new PR, to get more immediate feedback from our community members.
-
-## 🚨 Breaking Changes
-
-Due to the nature of the Discord API, the library will regularly introduce breaking changes to allow for a quick adoption of newer features. We try to keep these breaking changes minimal, but cannot avoid them entirely.
-
-Most breaking changes will result in a **minor** version bump (`5.1.2` → `5.2.0`).
+Lavalink is a popular standalone audio sending node based on Lavaplayer, built with scalability in mind.
