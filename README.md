@@ -80,11 +80,24 @@ dependencies {
 
 ### Maven
 
+Add the repository to your `pom.xml`:
+
+```xml
+<repositories>
+    <repository>
+        <id>rodriaum</id>
+        <url>https://maven.rodriaum.com</url>
+    </repository>
+</repositories>
+```
+
+Then add the dependency:
+
 ```xml
 <dependency>
     <groupId>net.dv8tion</groupId>
     <artifactId>JDA</artifactId>
-    <version>$version</version> <!-- replace $version with the latest version -->
+    <version>6.7.0-rodriaum</version>
     <!-- Optionally disable audio natives to reduce jar size by excluding `opus-java` and `tink` -->
     <exclusions>
         <!-- required for encoding audio into opus, not needed if audio is already provided in opus encoding
